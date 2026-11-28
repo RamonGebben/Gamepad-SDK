@@ -5,6 +5,8 @@
 
 A small, dependency-free SDK that turns the browser [Gamepad API](https://developer.mozilla.org/docs/Web/API/Gamepad_API) into simple events.
 
+**[Try it in the playground](https://ramongebben.github.io/Gamepad-SDK/)**: connect a controller, or use the keyboard-driven virtual one, and watch the events come in.
+
 - Button press and release events
 - Axis (analog stick) change events, with an optional threshold to ignore stick drift
 - Connect and disconnect events
@@ -115,8 +117,17 @@ pnpm install
 | `pnpm format`       | Check formatting with Prettier       |
 | `pnpm format:write` | Apply Prettier formatting            |
 | `pnpm build`        | Compile to `dist/`                   |
+| `pnpm dev`          | Start the playground dev server      |
+| `pnpm build:site`   | Build the playground and docs site   |
+| `pnpm preview:site` | Serve the built site locally         |
 
 Tests sit next to the code they cover (`src/index.test.ts`). A pre-commit hook (husky + lint-staged) formats and lints staged files, then runs the typecheck and the full test suite.
+
+### Playground
+
+`pnpm dev` opens a page that runs the SDK straight from `src/`, so changes show up live. It draws each connected pad and lists every event as it fires, and it has a slider for `axisThreshold`. The virtual gamepad maps the keyboard onto a standard-layout pad, for when no controller is around. The docs section below the playground is rendered from this README at build time.
+
+The same site is deployed to [GitHub Pages](https://ramongebben.github.io/Gamepad-SDK/) after CI passes on `main`.
 
 ### Releasing
 

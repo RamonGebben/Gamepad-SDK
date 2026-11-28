@@ -8,7 +8,7 @@
     "type": "git",
     "url": "git+https://github.com/RamonGebben/Gamepad-SDK.git"
   },
-  "homepage": "https://github.com/RamonGebben/Gamepad-SDK#readme",
+  "homepage": "https://ramongebben.github.io/Gamepad-SDK/",
   "bugs": {
     "url": "https://github.com/RamonGebben/Gamepad-SDK/issues"
   },
@@ -38,12 +38,15 @@
   },
   "packageManager": "pnpm@12.14.0",
   "scripts": {
+    "dev": "vite --config playground/vite.config.mts",
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build:site": "vite build --config playground/vite.config.mts",
+    "preview:site": "vite preview --config playground/vite.config.mts",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p playground",
     "test": "vitest run",
     "test:watch": "vitest",
     "prepare": "husky",
@@ -53,11 +56,14 @@
     "@pindakaasman/eslint-config": "0.4.0",
     "@pindakaasman/prettier-config": "0.1.2",
     "@pindakaasman/tsconfig": "0.2.2",
+    "@types/node": "24.19.2",
     "eslint": "9.39.5",
     "husky": "9.1.7",
     "lint-staged": "17.6.0",
+    "marked": "18.2.0",
     "prettier": "3.10.1",
     "typescript": "6.0.3",
+    "vite": "8.3.8",
     "vitest": "5.1.0"
   },
   "prettier": "@pindakaasman/prettier-config"

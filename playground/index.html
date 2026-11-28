@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gamepad SDK · Playground & docs</title>
+    <meta
+      name="description"
+      content="Live playground and documentation for @pindakaasman/gamepad-sdk, a small SDK that turns the browser Gamepad API into events."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23182016'/%3E%3Ccircle cx='11' cy='16' r='4' fill='%239be15d'/%3E%3Ccircle cx='22' cy='13' r='2.2' fill='%239be15d'/%3E%3Ccircle cx='22' cy='19' r='2.2' fill='%239be15d'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap site-header-inner">
+        <a class="brand" href="#playground">
+          <span class="brand-mark" aria-hidden="true"></span>
+          Gamepad SDK
+          <span class="version" id="version"></span>
+        </a>
+        <nav aria-label="Main">
+          <a href="#playground">Playground</a>
+          <a href="#docs">Docs</a>
+          <a href="https://github.com/RamonGebben/Gamepad-SDK">GitHub</a>
+          <a href="https://www.npmjs.com/package/@pindakaasman/gamepad-sdk"
+            >npm</a
+          >
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section
+        id="playground"
+        class="wrap section"
+        aria-labelledby="playground-title"
+      >
+        <h1 id="playground-title">Playground</h1>
+        <p class="lede">
+          Everything on this page is driven by a live
+          <code>GamepadSDK</code> instance built from the SDK's source. Press
+          any button on a controller to connect it. Browsers only expose a
+          gamepad after its first input. No controller? Use the virtual one.
+        </p>
+
+        <p class="notice" id="unsupported" hidden>
+          This browser doesn't support the Gamepad API (<code
+            >navigator.getGamepads</code
+          >
+          is missing). The virtual gamepad still works.
+        </p>
+
+        <div class="toolbar">
+          <button
+            type="button"
+            class="btn"
+            id="virtual-toggle"
+            aria-pressed="false"
+          >
+            Connect virtual gamepad
+          </button>
+          <label class="threshold">
+            <span>axisThreshold</span>
+            <input
+              type="range"
+              id="threshold"
+              min="0"
+              max="0.5"
+              step="0.01"
+              value="0"
+            />
+            <output id="threshold-value" for="threshold">0.00</output>
+          </label>
+          <button type="button" class="btn btn-quiet" id="clear-log">
+            Clear log
+          </button>
+        </div>
+
+        <dl class="keymap" id="keymap" hidden></dl>
+
+        <div class="bench">
+          <div class="pads" id="pads">
+            <div class="empty" id="empty">
+              <p class="empty-title">No gamepad connected</p>
+              <p>
+                Plug one in and press a button, or connect the virtual gamepad.
+              </p>
+            </div>
+          </div>
+
+          <aside class="log-panel" aria-labelledby="log-title">
+            <div class="log-head">
+              <h2 id="log-title">Events</h2>
+              <ul class="counters" id="counters"></ul>
+            </div>
+            <ol class="log" id="log" aria-live="off"></ol>
+          </aside>
+        </div>
+      </section>
+
+      <section id="docs" class="wrap section docs" aria-labelledby="docs-title">
+        <h2 id="docs-title" class="section-title">Documentation</h2>
+        <div class="prose" id="docs-content"></div>
+      </section>
+    </main>
+
+    <footer class="wrap site-footer">
+      <p>
+        ISC licensed ·
+        <a href="https://github.com/RamonGebben/Gamepad-SDK"
+          >Source on GitHub</a
+        >
+      </p>
+    </footer>
+
+    <template id="pad-template">
+      <article class="pad">
+        <header class="pad-head">
+          <span class="pad-index"></span>
+          <div>
+            <h3 class="pad-id"></h3>
+            <p class="pad-meta"></p>
+          </div>
+        </header>
+        <div class="pad-visual"></div>
+        <div class="pad-raw">
+          <div>
+            <h4>Buttons</h4>
+            <ol class="chips"></ol>
+          </div>
+          <div>
+            <h4>Axes</h4>
+            <ol class="axes"></ol>
+          </div>
+        </div>
+      </article>
+    </template>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

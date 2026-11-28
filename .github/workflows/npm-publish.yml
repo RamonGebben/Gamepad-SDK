@@ -45,12 +45,19 @@ jobs:
       - if: steps.version.outputs.publish == 'true'
         run: pnpm build
 
+      # Trusted publishing: npm exchanges this job's OIDC token for a short-lived
+      # publish credential, so no NPM_TOKEN secret is needed. Requires npm >= 11.5.1.
       - if: steps.version.outputs.publish == 'true'
-        run: pnpm publish --provenance --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if ! node -e 'const [a,b,c]=process.argv[1].split(".").map(Number);process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$(npm --version)"; then
+            npm install -g npm@11.6.2
+          fi
+          npm --version
+          npm publish --provenance --access public
 
       - if: steps.version.outputs.publish == 'true'
-        run: gh release create "v${{ steps.version.outputs.version }}" --target "${{ github.event.workflow_run.head_sha }}" --generate-notes
+        run: gh release create "v$VERSION" --target "$TARGET_SHA" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}

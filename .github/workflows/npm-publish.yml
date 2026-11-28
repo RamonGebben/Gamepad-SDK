@@ -1,40 +1,56 @@
 name: Publish to NPM
 
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  id-token: write
 
 jobs:
   publish:
+    # Only publish when CI passed on a push to main.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v3
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v3
+      - uses: actions/checkout@v5
         with:
-          node-version: '18'
-          registry-url: 'https://registry.npmjs.org/'
+          ref: ${{ github.event.workflow_run.head_sha }}
+      # No third-party actions in this privileged job: pnpm comes from corepack (bundled with Node).
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+      - run: corepack enable
 
-      - name: Install dependencies
-        run: npm install
+      - name: Check if this version is already published
+        id: version
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "$name@$version is already on npm, skipping."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Transpile TypeScript to JavaScript
-        run: npm run build
+      - if: steps.version.outputs.publish == 'true'
+        run: pnpm install --frozen-lockfile
 
-      - name: Publish to NPM
-        run: npm publish
+      - if: steps.version.outputs.publish == 'true'
+        run: pnpm build
+
+      - if: steps.version.outputs.publish == 'true'
+        run: pnpm publish --provenance --access public --no-git-checks
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      - name: Create GitHub Release
-        if: github.event_name == 'push'
-        run: |
-          version=$(node -p "require('./package.json').version")
-          curl -s -X POST \
-          -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-          -d "{\"tag_name\": \"v$version\", \"target_commitish\": \"main\", \"name\": \"v$version\", \"draft\": false, \"prerelease\": false}" \
-          https://api.github.com/repos/${{ github.repository }}/releases
+      - if: steps.version.outputs.publish == 'true'
+        run: gh release create "v${{ steps.version.outputs.version }}" --target "${{ github.event.workflow_run.head_sha }}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,23 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import GamepadSDK, { GamepadSDK as NamedGamepadSDK } from '../src/index';
+import GamepadSDK, { GamepadSDK as NamedGamepadSDK } from './index';
 
 interface FakePad {
   index: number;
   id: string;
   connected: boolean;
-  buttons: { pressed: boolean; touched: boolean; value: number }[];
-  axes: number[];
+  buttons: Array<{ pressed: boolean; touched: boolean; value: number }>;
+  axes: Array<number>;
 }
 
 const createPad = (index = 0, buttonCount = 4, axisCount = 2): FakePad => ({
   index,
   id: `Fake pad ${index}`,
   connected: true,
-  buttons: Array.from({ length: buttonCount }, () => ({ pressed: false, touched: false, value: 0 })),
+  buttons: Array.from({ length: buttonCount }, () => ({
+    pressed: false,
+    touched: false,
+    value: 0,
+  })),
   axes: Array.from({ length: axisCount }, () => 0),
 });
 
-let pads: (FakePad | null)[];
+let pads: Array<FakePad | null>;
 let frameCallbacks: Map<number, FrameRequestCallback>;
 let nextFrameId: number;
 let sdk: GamepadSDK | undefined;
@@ -31,7 +35,10 @@ const tick = (frames = 1): void => {
   }
 };
 
-const fireConnection = (type: 'gamepadconnected' | 'gamepaddisconnected', pad: FakePad): void => {
+const fireConnection = (
+  type: 'gamepadconnected' | 'gamepaddisconnected',
+  pad: FakePad,
+): void => {
   const event = new Event(type);
   Object.defineProperty(event, 'gamepad', { value: pad });
   window.dispatchEvent(event);
@@ -61,8 +68,12 @@ beforeEach(() => {
     frameCallbacks.set(id, cb);
     return id;
   });
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => frameCallbacks.delete(id));
-  Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => pads });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) =>
+    frameCallbacks.delete(id),
+  );
+  // The SDK only needs window's event target and navigator.getGamepads, so plain Node stands in for a browser.
+  vi.stubGlobal('window', new EventTarget());
+  vi.stubGlobal('navigator', { getGamepads: () => pads });
 });
 
 afterEach(() => {
@@ -118,7 +129,11 @@ describe('buttons', () => {
     press(pad, 2);
     tick(3);
     expect(onPress).toHaveBeenCalledTimes(1);
-    expect(onPress).toHaveBeenCalledWith({ gamepad: pad, button: pad.buttons[2], buttonIndex: 2 });
+    expect(onPress).toHaveBeenCalledWith({
+      gamepad: pad,
+      button: pad.buttons[2],
+      buttonIndex: 2,
+    });
     expect(onRelease).not.toHaveBeenCalled();
 
     press(pad, 2, false);
@@ -172,7 +187,11 @@ describe('axes', () => {
     pad.axes[1] = -0.5;
     tick(2);
     expect(onAxis).toHaveBeenCalledTimes(1);
-    expect(onAxis).toHaveBeenCalledWith({ gamepad: pad, axisValue: -0.5, axisIndex: 1 });
+    expect(onAxis).toHaveBeenCalledWith({
+      gamepad: pad,
+      axisValue: -0.5,
+      axisIndex: 1,
+    });
   });
 
   it('ignores movement below axisThreshold but accumulates drift', () => {
@@ -225,7 +244,9 @@ describe('listener management', () => {
   });
 
   it('keeps polling and notifying other listeners when one throws', () => {
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
     sdk = new GamepadSDK();
     const good = vi.fn();
     sdk.addEventListener('buttonpress', () => {

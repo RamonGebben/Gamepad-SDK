@@ -33,9 +33,12 @@ gamepads.addEventListener('buttonpress', ({ gamepad, buttonIndex }) => {
   console.log(`Button ${buttonIndex} pressed on ${gamepad.id}`);
 });
 
-const stop = gamepads.addEventListener('axischange', ({ axisIndex, axisValue }) => {
-  console.log(`Axis ${axisIndex} is now ${axisValue}`);
-});
+const stop = gamepads.addEventListener(
+  'axischange',
+  ({ axisIndex, axisValue }) => {
+    console.log(`Axis ${axisIndex} is now ${axisValue}`);
+  },
+);
 
 // Later
 stop(); // remove a single listener
@@ -102,14 +105,18 @@ cd Gamepad-SDK
 pnpm install
 ```
 
-| Command           | Description                             |
-| ----------------- | --------------------------------------- |
-| `pnpm test`       | Run the test suite (Vitest + happy-dom) |
-| `pnpm test:watch` | Run tests in watch mode                 |
-| `pnpm typecheck`  | Type-check sources and tests            |
-| `pnpm lint`       | Lint and check formatting (Biome)       |
-| `pnpm lint:fix`   | Apply lint and formatting fixes         |
-| `pnpm build`      | Compile to `dist/`                      |
+| Command             | Description                          |
+| ------------------- | ------------------------------------ |
+| `pnpm test`         | Run the unit tests (Vitest, in Node) |
+| `pnpm test:watch`   | Run tests in watch mode              |
+| `pnpm typecheck`    | Type-check sources and tests         |
+| `pnpm lint`         | Lint with ESLint                     |
+| `pnpm lint:fix`     | Apply ESLint fixes                   |
+| `pnpm format`       | Check formatting with Prettier       |
+| `pnpm format:write` | Apply Prettier formatting            |
+| `pnpm build`        | Compile to `dist/`                   |
+
+Tests sit next to the code they cover (`src/index.test.ts`). A pre-commit hook (husky + lint-staged) formats and lints staged files, then runs the typecheck and the full test suite.
 
 ### Releasing
 

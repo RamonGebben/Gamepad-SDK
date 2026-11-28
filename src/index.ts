@@ -24,7 +24,9 @@ export interface GamepadEventMap {
 
 export type GamepadEventType = keyof GamepadEventMap;
 
-export type GamepadEventListener<K extends GamepadEventType> = (detail: GamepadEventMap[K]) => void;
+export type GamepadEventListener<K extends GamepadEventType> = (
+  detail: GamepadEventMap[K],
+) => void;
 
 /**
  * Loose detail shape covering every event type.
@@ -48,11 +50,13 @@ export interface GamepadSDKOptions {
 }
 
 interface GamepadSnapshot {
-  pressed: boolean[];
-  axes: number[];
+  pressed: Array<boolean>;
+  axes: Array<number>;
 }
 
-type ListenerRegistry = { [K in GamepadEventType]: Set<GamepadEventListener<K>> };
+type ListenerRegistry = {
+  [K in GamepadEventType]: Set<GamepadEventListener<K>>;
+};
 
 export class GamepadSDK {
   private readonly axisThreshold: number;
@@ -81,12 +85,18 @@ export class GamepadSDK {
   /**
    * Registers a listener. Returns a function that removes it again.
    */
-  public addEventListener<K extends GamepadEventType>(event: K, callback: GamepadEventListener<K>): () => void {
+  public addEventListener<K extends GamepadEventType>(
+    event: K,
+    callback: GamepadEventListener<K>,
+  ): () => void {
     this.listeners[event]?.add(callback);
     return () => this.removeEventListener(event, callback);
   }
 
-  public removeEventListener<K extends GamepadEventType>(event: K, callback: GamepadEventListener<K>): void {
+  public removeEventListener<K extends GamepadEventType>(
+    event: K,
+    callback: GamepadEventListener<K>,
+  ): void {
     this.listeners[event]?.delete(callback);
   }
 
@@ -102,7 +112,10 @@ export class GamepadSDK {
 
     if (typeof window !== 'undefined') {
       window.removeEventListener('gamepadconnected', this.onGamepadConnected);
-      window.removeEventListener('gamepaddisconnected', this.onGamepadDisconnected);
+      window.removeEventListener(
+        'gamepaddisconnected',
+        this.onGamepadDisconnected,
+      );
     }
 
     for (const set of Object.values(this.listeners)) set.clear();
@@ -125,7 +138,10 @@ export class GamepadSDK {
     // Schedule first, so nothing below can stop the loop.
     this.frameId = requestAnimationFrame(this.poll);
 
-    const gamepads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
+    const gamepads =
+      typeof navigator !== 'undefined' && navigator.getGamepads
+        ? navigator.getGamepads()
+        : [];
 
     for (const gamepad of gamepads) {
       if (!gamepad) continue;
@@ -149,7 +165,11 @@ export class GamepadSDK {
       if (button.pressed === wasPressed) return;
 
       snapshot.pressed[buttonIndex] = button.pressed;
-      this.emit(button.pressed ? 'buttonpress' : 'buttonrelease', { gamepad, button, buttonIndex });
+      this.emit(button.pressed ? 'buttonpress' : 'buttonrelease', {
+        gamepad,
+        button,
+        buttonIndex,
+      });
     });
   }
 
@@ -160,15 +180,24 @@ export class GamepadSDK {
         snapshot.axes[axisIndex] = axisValue;
         return;
       }
-      if (axisValue === previous || Math.abs(axisValue - previous) < this.axisThreshold) return;
+      if (
+        axisValue === previous ||
+        Math.abs(axisValue - previous) < this.axisThreshold
+      )
+        return;
 
       snapshot.axes[axisIndex] = axisValue;
       this.emit('axischange', { gamepad, axisValue, axisIndex });
     });
   }
 
-  private emit<K extends GamepadEventType>(event: K, detail: GamepadEventMap[K]): void {
-    for (const callback of this.listeners[event] as Set<GamepadEventListener<K>>) {
+  private emit<K extends GamepadEventType>(
+    event: K,
+    detail: GamepadEventMap[K],
+  ): void {
+    for (const callback of this.listeners[event] as Set<
+      GamepadEventListener<K>
+    >) {
       try {
         callback(detail);
       } catch (error) {

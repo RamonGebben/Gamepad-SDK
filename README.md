@@ -1,18 +1,20 @@
-
 # Gamepad SDK
 
-A simple SDK for handling gamepad input in the browser using the `navigator.Gamepad` API. This SDK provides an easy way to detect button presses, releases, axis movements, and gamepad connection/disconnection events.
+[![CI](https://github.com/RamonGebben/Gamepad-SDK/actions/workflows/ci.yml/badge.svg)](https://github.com/RamonGebben/Gamepad-SDK/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@pindakaasman/gamepad-sdk)](https://www.npmjs.com/package/@pindakaasman/gamepad-sdk)
 
-## Features
+A small, dependency-free SDK that turns the browser [Gamepad API](https://developer.mozilla.org/docs/Web/API/Gamepad_API) into simple events.
 
-- Detect gamepad button presses and releases.
-- Track axis changes (analog stick movements).
-- Listen for gamepad connection and disconnection events.
-- Works with multiple gamepads.
+**[Try it in the playground](https://ramongebben.github.io/Gamepad-SDK/)**: connect a controller, or use the keyboard-driven virtual one, and watch the events come in.
+
+- Button press and release events
+- Axis (analog stick) change events, with an optional threshold to ignore stick drift
+- Connect and disconnect events
+- Multiple gamepads at once
+- Fully typed, so each event gets its own detail type
+- Safe to import during SSR
 
 ## Installation
-
-You can install the SDK via NPM:
 
 ```bash
 npm install @pindakaasman/gamepad-sdk
@@ -20,152 +22,124 @@ npm install @pindakaasman/gamepad-sdk
 
 ## Usage
 
-Here’s a basic example of how to use the Gamepad SDK in your project:
+```ts
+import GamepadSDK from '@pindakaasman/gamepad-sdk';
 
-```javascript
-const GamepadSDK = require('@pindakaasman/gamepad-sdk');
+const gamepads = new GamepadSDK({ axisThreshold: 0.05 });
 
-// Initialize the SDK
-const myGamepad = new GamepadSDK();
-
-// Listen for button presses
-myGamepad.addEventListener('buttonpress', (event) => {
-  console.log(`Button ${event.buttonIndex} was pressed on gamepad: ${event.gamepad.id}`);
+gamepads.addEventListener('connect', ({ gamepad }) => {
+  console.log(`Connected: ${gamepad.id}`);
 });
 
-// Listen for axis changes
-myGamepad.addEventListener('axischange', (event) => {
-  console.log(`Axis ${event.axisIndex} changed to ${event.axisValue} on gamepad: ${event.gamepad.id}`);
+gamepads.addEventListener('buttonpress', ({ gamepad, buttonIndex }) => {
+  console.log(`Button ${buttonIndex} pressed on ${gamepad.id}`);
 });
 
-// Listen for gamepad connection
-myGamepad.addEventListener('connect', (event) => {
-  console.log(`Gamepad connected: ${event.gamepad.id}`);
-});
+const stop = gamepads.addEventListener(
+  'axischange',
+  ({ axisIndex, axisValue }) => {
+    console.log(`Axis ${axisIndex} is now ${axisValue}`);
+  },
+);
 
-// Listen for gamepad disconnection
-myGamepad.addEventListener('disconnect', (event) => {
-  console.log(`Gamepad disconnected: ${event.gamepad.id}`);
-});
+// Later
+stop(); // remove a single listener
+gamepads.destroy(); // stop polling and remove everything
 ```
 
-## Event Types
+CommonJS works too:
 
-### `buttonpress`
-Triggered when a button is pressed.
+```js
+const { GamepadSDK } = require('@pindakaasman/gamepad-sdk');
+```
 
-#### Event Object:
-- `gamepad`: The gamepad object.
-- `button`: The button object.
-- `buttonIndex`: The index of the pressed button.
+## API
 
-### `buttonrelease`
-Triggered when a button is released.
+### `new GamepadSDK(options?)`
 
-#### Event Object:
-- `gamepad`: The gamepad object.
-- `button`: The button object.
-- `buttonIndex`: The index of the released button.
+Starts listening for gamepad connections and polling input every animation frame.
 
-### `axischange`
-Triggered when a gamepad axis (such as an analog stick) changes position.
+| Option          | Type     | Default | Description                                                                                              |
+| --------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `axisThreshold` | `number` | `0`     | Minimum change from the last reported value before `axischange` fires. Use it to filter out stick drift. |
 
-#### Event Object:
-- `gamepad`: The gamepad object.
-- `axisValue`: The value of the axis (ranging from -1.0 to 1.0).
-- `axisIndex`: The index of the axis that changed.
+### `addEventListener(event, callback): () => void`
 
-### `connect`
-Triggered when a gamepad is connected.
+Registers a listener and returns a function that removes it.
 
-#### Event Object:
-- `gamepad`: The connected gamepad object.
+### `removeEventListener(event, callback): void`
 
-### `disconnect`
-Triggered when a gamepad is disconnected.
+Removes a previously registered listener.
 
-#### Event Object:
-- `gamepad`: The disconnected gamepad object.
+### `destroy(): void`
 
-## Browser Compatibility
+Stops polling, detaches window listeners and clears all listeners.
 
-The Gamepad API is still an experimental feature in some browsers. Ensure that you check browser compatibility before using this SDK in production.
+## Events
 
-### Supported Browsers:
-- Chrome
-- Firefox
-- Edge
-- Opera
+| Event           | Detail                              | Fires when                                      |
+| --------------- | ----------------------------------- | ----------------------------------------------- |
+| `connect`       | `{ gamepad }`                       | A gamepad is connected                          |
+| `disconnect`    | `{ gamepad }`                       | A gamepad is disconnected                       |
+| `buttonpress`   | `{ gamepad, button, buttonIndex }`  | A button goes from released to pressed          |
+| `buttonrelease` | `{ gamepad, button, buttonIndex }`  | A button goes from pressed to released          |
+| `axischange`    | `{ gamepad, axisValue, axisIndex }` | An axis moves (`axisValue` is between -1 and 1) |
 
-## License
+Button and axis indexes follow the [standard gamepad mapping](https://w3c.github.io/gamepad/#remapping) when `gamepad.mapping === 'standard'`.
 
-This SDK is licensed under the [ISC License](./LICENSE).
+If a listener throws, the error is logged with `console.error`. Other listeners still run and polling continues.
+
+### Types
+
+Every type is exported: `GamepadEventType`, `GamepadEventMap`, `GamepadEventListener`, `GamepadButtonEventDetail`, `GamepadAxisEventDetail`, `GamepadConnectionEventDetail` and `GamepadSDKOptions`.
+
+## Browser support
+
+The Gamepad API works in all current versions of Chrome, Edge, Firefox and Safari. Browsers only expose a gamepad after the user presses a button on it while the page is open, and most require a [secure context](https://developer.mozilla.org/docs/Web/Security/Secure_Contexts) (HTTPS or localhost).
 
 ## Development
 
-If you'd like to contribute to the project or work on it locally, follow these instructions to set up your development environment:
-
-### Prerequisites
-
-Ensure that you have the following installed:
-- [Node.js](https://nodejs.org/) (v12 or higher recommended)
-- [npm](https://www.npmjs.com/)
-
-### Setting Up the Project
-
-1. **Clone the repository**:
-   ```bash
-   git clone git@github.com:RamonGebben/Gamepad-SDK.git
-   cd Gamepad-SDK
-   ```
-
-2. **Install dependencies**:
-   After cloning the repo, run the following command to install all project dependencies:
-   ```bash
-   npm install
-   ```
-
-### Running the Code Locally
-
-You can start developing the SDK locally by editing the source code directly in the repository. If you're adding new features or fixing bugs, ensure everything works as expected.
-
-### Running Tests
-
-If you add tests to the project, you can run them using:
+Requires Node.js 20+ and [pnpm](https://pnpm.io/).
 
 ```bash
-npm test
+git clone git@github.com:RamonGebben/Gamepad-SDK.git
+cd Gamepad-SDK
+pnpm install
 ```
 
-### Versioning and Publishing
+| Command             | Description                          |
+| ------------------- | ------------------------------------ |
+| `pnpm test`         | Run the unit tests (Vitest, in Node) |
+| `pnpm test:watch`   | Run tests in watch mode              |
+| `pnpm typecheck`    | Type-check sources and tests         |
+| `pnpm lint`         | Lint with ESLint                     |
+| `pnpm lint:fix`     | Apply ESLint fixes                   |
+| `pnpm format`       | Check formatting with Prettier       |
+| `pnpm format:write` | Apply Prettier formatting            |
+| `pnpm build`        | Compile to `dist/`                   |
+| `pnpm dev`          | Start the playground dev server      |
+| `pnpm build:site`   | Build the playground and docs site   |
+| `pnpm preview:site` | Serve the built site locally         |
 
-We use [npm's versioning](https://docs.npmjs.com/about-semantic-versioning) to manage the package versions. To bump the version of the package and publish to NPM:
+Tests sit next to the code they cover (`src/index.test.ts`). A pre-commit hook (husky + lint-staged) formats and lints staged files, then runs the typecheck and the full test suite.
 
-1. **Bump the version**:
-   - For a patch version:
-     ```bash
-     npm version patch
-     ```
-   - For a minor version:
-     ```bash
-     npm version minor
-     ```
-   - For a major version:
-     ```bash
-     npm version major
-     ```
+### Playground
 
-2. **Publish to NPM** (requires NPM authentication):
-   ```bash
-   npm publish
-   ```
+`pnpm dev` opens a page that runs the SDK straight from `src/`, so changes show up live. It draws each connected pad and lists every event as it fires, and it has a slider for `axisThreshold`. The virtual gamepad maps the keyboard onto a standard-layout pad, for when no controller is around. The docs section below the playground is rendered from this README at build time.
 
-### Automatic Publishing with GitHub Actions
+The same site is deployed to [GitHub Pages](https://ramongebben.github.io/Gamepad-SDK/) after CI passes on `main`.
 
-This repository is configured to automatically publish to NPM whenever changes are pushed to the `main` branch. The GitHub Actions workflow handles the build, test, and publish process.
+### Releasing
 
-For more details, see the `.github/workflows/npm-publish.yml` file.
+Bump the version and push to `main`:
 
----
+```bash
+npm version patch   # or minor / major
+git push --follow-tags
+```
 
-Feel free to fork this repository, make your changes, and submit a pull request. Contributions are always welcome!
+When CI passes on `main`, the publish workflow releases the new version to npm and creates a GitHub release. Pushes that don't change the version are skipped.
+
+## License
+
+[ISC](./LICENSE)

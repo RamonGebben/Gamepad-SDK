@@ -1,40 +1,63 @@
 name: Publish to NPM
 
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  id-token: write
 
 jobs:
   publish:
+    # Only publish when CI passed on a push to main.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v3
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v3
+      - uses: actions/checkout@v5
         with:
-          node-version: '18'
-          registry-url: 'https://registry.npmjs.org/'
+          ref: ${{ github.event.workflow_run.head_sha }}
+      # No third-party actions in this privileged job: pnpm comes from corepack (bundled with Node).
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+      - run: corepack enable
 
-      - name: Install dependencies
-        run: npm install
-
-      - name: Transpile TypeScript to JavaScript
-        run: npm run build
-
-      - name: Publish to NPM
-        run: npm publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      - name: Create GitHub Release
-        if: github.event_name == 'push'
+      - name: Check if this version is already published
+        id: version
         run: |
+          name=$(node -p "require('./package.json').name")
           version=$(node -p "require('./package.json').version")
-          curl -s -X POST \
-          -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-          -d "{\"tag_name\": \"v$version\", \"target_commitish\": \"main\", \"name\": \"v$version\", \"draft\": false, \"prerelease\": false}" \
-          https://api.github.com/repos/${{ github.repository }}/releases
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "$name@$version is already on npm, skipping."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.version.outputs.publish == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - if: steps.version.outputs.publish == 'true'
+        run: pnpm build
+
+      # Trusted publishing: npm exchanges this job's OIDC token for a short-lived
+      # publish credential, so no NPM_TOKEN secret is needed. Requires npm >= 11.5.1.
+      - if: steps.version.outputs.publish == 'true'
+        run: |
+          if ! node -e 'const [a,b,c]=process.argv[1].split(".").map(Number);process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$(npm --version)"; then
+            npm install -g npm@11.6.2
+          fi
+          npm --version
+          npm publish --provenance --access public
+
+      - if: steps.version.outputs.publish == 'true'
+        run: gh release create "v$VERSION" --target "$TARGET_SHA" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha }}

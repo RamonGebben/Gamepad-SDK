@@ -79,7 +79,8 @@ export class GamepadSDK {
 
     window.addEventListener('gamepadconnected', this.onGamepadConnected);
     window.addEventListener('gamepaddisconnected', this.onGamepadDisconnected);
-    this.poll();
+    // Let callers subscribe before reporting buttons that are already held.
+    this.frameId = requestAnimationFrame(this.poll);
   }
 
   /**

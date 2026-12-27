@@ -155,6 +155,26 @@ describe('buttons', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('reports a button already held when the SDK starts', () => {
+    const pad = createPad();
+    press(pad, 0);
+    pads[0] = pad;
+
+    sdk = new GamepadSDK();
+    const events: Array<string> = [];
+    sdk.addEventListener('buttonpress', () => events.push('press'));
+    sdk.addEventListener('buttonrelease', () => events.push('release'));
+
+    tick();
+    expect(events).toEqual(['press']);
+    tick(2);
+    expect(events).toEqual(['press']);
+
+    press(pad, 0, false);
+    tick(2);
+    expect(events).toEqual(['press', 'release']);
+  });
+
   it('tracks multiple gamepads independently', () => {
     sdk = new GamepadSDK();
     const onPress = vi.fn();
